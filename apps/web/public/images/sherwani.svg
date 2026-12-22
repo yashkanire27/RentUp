@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" role="img" aria-label="Ivory and gold embroidered wedding sherwani illustration">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#F6F2EA"/>
+      <stop offset="100%" stop-color="#EAE3D5"/>
+    </linearGradient>
+    <linearGradient id="ivory" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FFFDF8"/>
+      <stop offset="100%" stop-color="#EFE8DA"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#D4AF6A"/>
+      <stop offset="100%" stop-color="#A8823B"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="600" fill="url(#bg)"/>
+  <!-- Soft studio shadow -->
+  <ellipse cx="400" cy="542" rx="145" ry="18" fill="#17191C" opacity="0.06"/>
+  <!-- Minimal hanger hook & wooden hanger -->
+  <path d="M400 72 C400 50, 424 50, 424 72 C424 85, 400 88, 400 105" fill="none" stroke="#8C7456" stroke-width="5" stroke-linecap="round"/>
+  <path d="M400 105 L292 162 Q285 166 293 172 L507 172 Q515 166 508 162 Z" fill="#9E7B54"/>
+  <!-- Sherwani sleeves -->
+  <path d="M300 168 L225 225 L195 395 L252 405 L298 258 Z" fill="url(#ivory)" stroke="#DDD3BF" stroke-width="2"/>
+  <path d="M500 168 L575 225 L605 395 L548 405 L502 258 Z" fill="url(#ivory)" stroke="#DDD3BF" stroke-width="2"/>
+  <!-- Cuffs gold trim -->
+  <path d="M196 382 L254 392 L252 405 L195 395 Z" fill="url(#gold)"/>
+  <path d="M604 382 L546 392 L548 405 L605 395 Z" fill="url(#gold)"/>
+  <!-- Sherwani body -->
+  <path d="M300 168 L368 148 L432 148 L500 168 L516 508 Q455 524 400 524 Q345 524 284 508 Z" fill="url(#ivory)" stroke="#DDD3BF" stroke-width="2"/>
+  <!-- Mandarin collar -->
+  <path d="M366 138 Q400 128 434 138 L438 166 Q400 176 362 166 Z" fill="url(#gold)"/>
+  <path d="M372 146 Q400 138 428 146" fill="none" stroke="#FFF8E8" stroke-width="2" opacity="0.7"/>
+  <!-- Center placket & buttons -->
+  <rect x="394" y="166" width="12" height="356" fill="#E8DFCD" opacity="0.9"/>
+  <g fill="url(#gold)">
+    <circle cx="400" cy="195" r="5"/>
+    <circle cx="400" cy="230" r="5"/>
+    <circle cx="400" cy="265" r="5"/>
+    <circle cx="400" cy="300" r="5"/>
+    <circle cx="400" cy="335" r="5"/>
+    <circle cx="400" cy="370" r="5"/>
+  </g>
+  <!-- Subtle embroidery motif -->
+  <g fill="none" stroke="url(#gold)" stroke-width="2.2" opacity="0.75">
+    <path d="M326 206 Q348 225 338 252 Q355 245 362 222"/>
+    <path d="M474 206 Q452 225 462 252 Q445 245 438 222"/>
+    <path d="M294 486 Q400 502 506 486" stroke-dasharray="6 5"/>
+    <path d="M290 498 Q400 514 510 498"/>
+  </g>
+  <!-- Pocket square -->
+  <path d="M332 280 L356 266 L364 282 Z" fill="#C49A4F"/>
+  <rect x="328" y="282" width="42" height="5" rx="2" fill="url(#gold)"/>
+  <!-- Subtle silk stole draped -->
+  <path d="M440 160 C475 210, 488 300, 476 470 L504 468 C516 295, 502 200, 464 156 Z" fill="#D4B883" opacity="0.38"/>
+</svg>
