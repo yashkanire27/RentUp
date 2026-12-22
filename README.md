@@ -93,13 +93,13 @@ npm run dev:api
 - **Phase 5:** Marketplace Search & Discovery *(Code Complete — live DB pending)*
 - **Phase 6:** Booking Engine *(Code Complete — live DB pending)*
 - **Phase 7:** In-App Messaging & Anti-Bypass *(Code Complete — live DB pending)*
-- **Phase 8:** Payments, Deposits & Payouts *(Next)*
-- **Phase 9:** Handover, Return & Disputes
-- **Phase 10:** Owner & Renter Dashboards
-- **Phase 11:** Listing Boost & Advertising
-- **Phase 12:** Admin & Moderation
-- **Phase 13:** Testing & Quality Assurance
-- **Phase 14:** Deployment Preparation
+- **Phase 8:** Payments, Deposits & Payouts *(Code Complete — Sandbox only, live payments blocked)*
+- **Phase 9:** Handover, Return & Disputes *(Code Complete — live DB pending)*
+- **Phase 10:** Owner & Renter Dashboards *(Code Complete — live DB pending)*
+- **Phase 11:** Listing Boost & Advertising *(Code Complete — live DB/ads disabled)*
+- **Phase 12:** Admin & Moderation *(Code Complete — live DB pending)*
+- **Phase 13:** Testing & Quality Assurance *(Unit/Logic & HTTP Security PASSED — live DB E2E pending)*
+- **Phase 14:** Deployment Preparation *(Complete — Dockerfiles, CI & deployment docs ready; not deployed)*
 
 ---
 

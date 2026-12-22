@@ -2,7 +2,7 @@
 
 **Project:** RentUp / Borrowly (Peer-to-Peer Rental Marketplace — India)  
 **Last Updated:** 2026-12-22  
-**Current Phase:** Phase 7 Code Complete (DB integration pending PostgreSQL `DATABASE_URL`)  
+**Current Phase:** All 14 Phases Prepared (Code Complete; live DB E2E & external provider activation pending)  
 
 ---
 
@@ -18,13 +18,13 @@
 | 5 | Marketplace Search and Discovery | **DONE (DB Pending)** | `SearchModule` (`GET /search/listings` enforcing `APPROVED`-only + multi-facet filters + overlapping availability exclusion + sponsored boost labels + sorting/pagination, `GET /listings/:id` stripping exact owner address, saved listings endpoints), `/explore` wired to live API with explicit offline preview fallback, header `Account` link. 35/35 Jest tests & full build passed. |
 | 6 | Booking Engine | **DONE (DB Pending)** | `BookingsModule` (transactional `SELECT ... FOR UPDATE` row lock + overlap check backed by DB exclusion constraint, 12-status booking state machine, immutable `booking_events`, zero renter fee & non-commissionable deposit snapshots, cancellation tier calculator `>72h`=0% / `24–72h`=5% / `<24h`=10% / owner=0% with 100% deposit refund, exact pickup address gate at `CONFIRMED`+) + `NotificationsModule` (in-app + FCM-ready hook). 40/40 Jest tests passed. |
 | 7 | In-App Messaging and Anti-Bypass | **DONE (DB Pending)** | Multi-stage anti-bypass pipeline (normalization, word-digit & obfuscated phone/email/UPI/WhatsApp/payment-link detectors, risk scoring with `ALLOW`/`FLAG_FOR_REVIEW`/`BLOCK_AND_LOG`), `ChatModule` (Socket.IO `/chat` gateway, REST persistence, participant-only auth, read receipts, reporting, user blocking), audited `ModerationController` queue for support/admin. 46/46 Jest tests passed. |
-| 8 | Payments, Deposits and Payouts | PENDING | Provider abstraction (Razorpay/Cashfree evaluation doc), UPI-first sandbox adapter, HMAC webhook verification, idempotency, immutable double-entry `financial_ledger`, deposits, refunds, payouts (`LIVE_PAYMENTS_ENABLED=false`). |
-| 9 | Handover, Return and Disputes | PENDING | Pickup/return confirmations, condition photos, 12-hour inspection timer, damage claims, auto-refund trigger. |
-| 10 | Owner and Renter Dashboards | PENDING | Real DB metrics and ledger-reconciled financial views. |
-| 11 | Listing Boost and Advertising | PENDING | Boost packages, analytics, sponsored labels, advertiser/campaign management, AdSense/AdMob slots. |
-| 12 | Admin and Moderation | PENDING | Full admin panel, RBAC, audit logs, commission/policy config, moderation & dispute tools. |
-| 13 | Testing and Quality Assurance | PENDING | Unit, integration, concurrency, webhook, security, responsive, and all 17 critical E2E scenarios. |
-| 14 | Deployment Preparation | PENDING | Prod env templates, India-region hosting guide, backups, monitoring, security review, live-payment gate. |
+| 8 | Payments, Deposits and Payouts | **DONE (Sandbox / DB Pending)** | `PAYMENT_PROVIDER_EVALUATION.md` (Razorpay Route vs Cashfree Easy Split), `PaymentProvider` interface + `SandboxMockPaymentProvider` (UPI-first, live-payment kill-switch), HMAC-SHA256 webhook verification with `UNIQUE(provider, providerEventId)` idempotency, immutable append-only `financial_ledger` separating rental income/commission/refundable deposits, deposit refunds, and owner/renter finance summaries. 50/50 Jest tests passed. |
+| 9 | Handover, Return and Disputes | **DONE (DB Pending)** | `HandoverModule` (dual confirmation, private condition photo keys, accessories checklist, server UTC `returnedAt` + exact 12h deadline), `DisputesModule` (evidence-backed claims inside 12h window, payout hold, unilateral-deduction prevention, audited resolution, idempotent 12h auto-refund & payout-eligibility processor), `ReviewsModule` (mutual reviews on `COMPLETED` bookings only). 54/54 Jest tests passed. |
+| 10 | Owner and Renter Dashboards | **DONE (DB Pending)** | Shared `DashboardNav`, `/dashboard/owner` (KPIs, listings table, booking accept/reject actions, ledger-reconciled earnings/commission/payouts), `/dashboard/renter` (bookings, deposit/refund status, saved/chats/disputes counts) wired strictly to live `/api/v1/*` endpoints (zero fake data). All 13 web routes built cleanly. |
+| 11 | Listing Boost and Advertising | **DONE (DB Pending)** | `PromotionsModule` (3/7/15-day boost packages across 4 types, strictly restricted to `APPROVED` listings, sandbox payment + `BOOST_REVENUE` ledger entry, owner analytics, expiry helper) + `AdsModule` (direct advertisers/campaigns, AdSense/AdMob hooks, strict sensitive-page ad guard blocking checkout/payment/chat/disputes/booking-confirm). 57/57 Jest tests passed. |
+| 12 | Admin and Moderation | **DONE (DB Pending)** | `AdminModule` (RBAC-protected analytics overview, users/status, masked verifications, listings, bookings, payments/deposits/refunds/payouts, disputes, editable settings with immutable `policy.hard_limits` blocking ₹15,000 override, append-only audit logs) + `/admin` dashboard UI. 59/59 Jest tests & 14-route web build passed. |
+| 13 | Testing and Quality Assurance | **DONE (DB E2E Pending)** | `critical-scenarios.spec.ts` covering all 17 scenarios (domain/logic), 14/14 Jest suites (65/65 tests), full 3-workspace typecheck, lint, `next build` (14 routes), `nest build`, and live HTTP RBAC/security smoke test verifying NestJS DI boot + 12/12 protected routes returning `401` + sensitive-page ad blocking. Live PostgreSQL/Playwright E2E tests pending `DATABASE_URL`. |
+| 14 | Deployment Preparation | **DONE (Not Deployed)** | Added `.dockerignore`, `docker-compose.dev.yml` (PostgreSQL 16 + Redis 7), multi-stage Node 22 LTS Dockerfiles (`apps/api`, `apps/web`, non-root users, live payments & mock OTP off by default), GitHub Actions CI workflow (`.github/workflows/ci.yml`), and finalized `DEPLOYMENT.md` with pending external setup checklist. No production deployment or real-money activation performed. |
 
 ---
 

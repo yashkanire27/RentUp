@@ -14,6 +14,7 @@ import { Button, buttonStyles } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
+import { DashboardNav } from '@/components/dashboard/dashboard-nav';
 import { ApiError, apiRequest } from '@/lib/api-client';
 
 interface UserMeResponse {
@@ -174,6 +175,8 @@ export default function AccountPage() {
           Sign out
         </Button>
       </div>
+
+      <DashboardNav />
 
       {error ? <Alert variant="danger">{error}</Alert> : null}
       {success ? <Alert variant="success">{success}</Alert> : null}

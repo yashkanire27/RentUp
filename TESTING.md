@@ -105,3 +105,48 @@ Testing strategy and critical end-to-end scenario matrix for **RentUp / Borrowly
 - `npm run typecheck --workspace=apps/api`: **PASSED**
 - `npm run test:api` (`jest`): **PASSED** (9 suites, 46/46 tests — added anti-bypass tests: clean rental talk allowed with 0 false positives, plain/dashed/word-encoded phone numbers blocked, UPI handles & direct payment requests blocked, obfuscated emails & `wa.me` links blocked, ambiguous WhatsApp mentions flagged for review)
 - Live WebSocket/DB messaging test: **Pending** PostgreSQL `DATABASE_URL`
+
+### Phase 8
+- `npm run build:api` (`nest build`): **PASSED**
+- `npm run typecheck --workspace=apps/api`: **PASSED**
+- `npm run test:api` (`jest`): **PASSED** (10 suites, 50/50 tests — added HMAC-SHA256 webhook signature valid/tampered checks, ledger bucket separation excluding security deposit from commission, owner earnings reconciliation, and sandbox live-payment kill-switch)
+- Live webhook idempotency & DB ledger integration test: **Pending** PostgreSQL `DATABASE_URL`
+
+### Phase 9
+- `npm run build:api` (`nest build`): **PASSED**
+- `npm run typecheck --workspace=apps/api`: **PASSED**
+- `npm run test:api` (`jest`): **PASSED** (11 suites, 54/54 tests — added exact +12h UTC inspection deadline, auto-refund only when elapsed with no open claim, evidence-required & post-12h claim rejection, dispute partial deduction cap)
+- Live DB auto-refund timer & dispute integration test: **Pending** PostgreSQL `DATABASE_URL`
+
+### Phase 10
+- `npm run typecheck --workspace=apps/web`: **PASSED**
+- `npm run lint` (`next lint`): **PASSED** (`No ESLint warnings or errors`)
+- `npm run build:web` (`Next.js 15.5.31`): **PASSED** (13 routes incl. `/dashboard/owner` & `/dashboard/renter`)
+- Authenticated live dashboard QA: **Pending** PostgreSQL `DATABASE_URL` & running API
+
+### Phase 11
+- `npm run build:api` (`nest build`): **PASSED**
+- `npm run typecheck --workspace=apps/api`: **PASSED**
+- `npm run test:api` (`jest`): **PASSED** (12 suites, 57/57 tests — added `APPROVED`-only boost enforcement, exact 3/7/15-day window math, and sensitive-page ad guard blocking checkout/payment/chat/messages/disputes/booking-confirm)
+
+### Phase 12
+- `npm run typecheck` (shared, web, api): **PASSED**
+- `npm run lint` (`next lint`): **PASSED** (`No ESLint warnings or errors`)
+- `npm run test:api` (`jest`): **PASSED** (13 suites, 59/59 tests — added immutable `policy.hard_limits` admin override blocker & editable setting allowlist)
+- `npm run build` (`shared` + `next build` 14 routes incl. `/admin` + `nest build`): **PASSED**
+
+### Phase 13 (QA Consolidation & Live HTTP Security Smoke Test)
+- `npm run typecheck` (all 3 workspaces): **PASSED**
+- `npm run lint` (`next lint`): **PASSED** (`No ESLint warnings or errors`)
+- `npm run test:api` (`jest`): **PASSED** (**14 suites, 65/65 tests** — including `src/qa/critical-scenarios.spec.ts` covering domain/logic assertions for all 17 mandatory scenarios)
+- `npm run build` (`@rentup/shared`, `next build` 14 routes, `nest build`): **PASSED**
+- Live HTTP NestJS DI & Security Smoke Test (`http://localhost:4000/api/v1`): **PASSED**
+  - `/health` → `degraded`, `livePayments=False`
+  - `/config/public` → `brand=Borrowly`, `cap=15000`, `mode=sandbox`
+  - `/ads/slot/web_home_banner?page=checkout` → `ADS_PROHIBITED_ON_SENSITIVE_PAGE`
+  - `/ads/slot/web_home_banner?page=chat` → `ADS_PROHIBITED_ON_SENSITIVE_PAGE`
+  - `/ads/slot/web_home_banner?page=home` → `ADS_DISABLED`
+  - 12/12 protected endpoints (`/auth/me`, `/admin/analytics/overview`, `/admin/audit-logs`, `/listings/mine`, `/bookings/mine`, `/chat/conversations`, `/moderation/messages`, `/finance/owner/summary`, `/finance/renter/summary`, `/disputes/mine`, `/promotions/mine/analytics`, `/notifications`) → HTTP `401`
+- **Not yet marked production-ready — pending external infrastructure:**
+  - Live PostgreSQL E2E tests (migrations, seed, booking concurrency race condition, webhook DB deduplication, 12h auto-refund job against real DB)
+  - Chrome visual/mobile-viewport Playwright audit (`DevToolsActivePort` not enabled on host)

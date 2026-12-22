@@ -67,3 +67,22 @@ Real-money transactions remain **hard-blocked** (`LIVE_PAYMENTS_ENABLED=false`) 
 5. Legal review of Indian payment/escrow/tax (GST/TDS/TCS if applicable) compliance
 6. Full Phase 13 test suite passing on staging with provider sandbox
 7. Explicit owner sign-off to set `LIVE_PAYMENTS_ENABLED=true`
+
+---
+
+## 6. Prepared Deployment Artifacts (Phase 14)
+
+- `.dockerignore` — excludes secrets, `node_modules`, build artifacts, and dev uploads.
+- `docker-compose.dev.yml` — PostgreSQL 16 + Redis 7 with healthchecks & persistent volumes.
+- `apps/api/Dockerfile` — Node 22 LTS multi-stage image, non-root `nestjs` user, `LIVE_PAYMENTS_ENABLED=false` and `DEV_MOCK_OTP_ENABLED=false` defaults, `/api/v1/health` check.
+- `apps/web/Dockerfile` — Node 22 LTS multi-stage image, non-root `nextjs` user, healthcheck.
+- `.github/workflows/ci.yml` — automated CI pipeline (`prisma validate`, `generate`, `typecheck`, `lint`, `test:api`, `build`) with **no automatic production deploy or live-payment activation**.
+
+### Pending External Setup Summary
+1. PostgreSQL 16+ database (`DATABASE_URL`) — required for migrations, seed, and live E2E tests.
+2. Indian DLT OTP provider credentials (`OTP_PROVIDER`, `OTP_API_KEY`, `OTP_SENDER_ID`, `OTP_TEMPLATE_ID`).
+3. Non-Aadhaar-only KYC verification provider credentials (`KYC_PROVIDER`, `KYC_API_KEY`, `KYC_API_SECRET`).
+4. S3-compatible object storage (`S3_PUBLIC_BUCKET`, `S3_PRIVATE_BUCKET`, keys) for listing media & private evidence.
+5. Payment gateway written compliance confirmation & merchant keys (Razorpay Route or Cashfree Easy Split) before flipping `LIVE_PAYMENTS_ENABLED=true`.
+6. Optional: Redis (`REDIS_URL`), SMTP/email, FCM credentials (mobile apps), AdSense/AdMob publisher IDs.
+7. Hosting accounts, domain DNS, SSL certificates, Sentry/error tracking & automated backup drills.

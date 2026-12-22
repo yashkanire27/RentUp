@@ -16,6 +16,13 @@ import { NotificationsModule } from './notifications/notifications.module';
 import { BookingsModule } from './bookings/bookings.module';
 import { ModerationModule } from './moderation/moderation.module';
 import { ChatModule } from './chat/chat.module';
+import { PaymentsModule } from './payments/payments.module';
+import { HandoverModule } from './handover/handover.module';
+import { DisputesModule } from './disputes/disputes.module';
+import { ReviewsModule } from './reviews/reviews.module';
+import { PromotionsModule } from './promotions/promotions.module';
+import { AdsModule } from './ads/ads.module';
+import { AdminModule } from './admin/admin.module';
 import { JwtAuthGuard } from './common/guards/jwt-auth.guard';
 import { RolesGuard } from './common/guards/roles.guard';
 import { GlobalExceptionFilter } from './common/filters/http-exception.filter';
@@ -42,6 +49,13 @@ import { ResponseEnvelopeInterceptor } from './common/interceptors/response-enve
     BookingsModule,
     ModerationModule,
     ChatModule,
+    PaymentsModule,
+    HandoverModule,
+    DisputesModule,
+    ReviewsModule,
+    PromotionsModule,
+    AdsModule,
+    AdminModule,
   ],
   providers: [
     { provide: APP_GUARD, useClass: JwtAuthGuard },
