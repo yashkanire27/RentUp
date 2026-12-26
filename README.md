@@ -1,116 +1,91 @@
-# RentUp — Borrowly Peer-to-Peer Rental Marketplace
+# RentUp — Peer-to-Peer Rental Marketplace (MERN Stack)
 
-> **Working Brand Name:** **Borrowly** (configurable via `NEXT_PUBLIC_BRAND_NAME` / `APP_BRAND_NAME`; repository name: `RentUp`)  
-> **Target Market:** India (Initial Cities: Mumbai, Pune, Bengaluru)  
-> **Architecture:** Responsive Next.js frontend + NestJS modular monolith API + PostgreSQL (Prisma ORM) + Socket.IO real-time messaging
+RentUp is a peer-to-peer rental marketplace for India (Mumbai, Pune & Bengaluru) rebuilt completely on the **MERN stack**:
 
----
+- **Frontend (`client/`):** React.js + Vite + React Router DOM + Tailwind CSS + Axios + Context API + Lucide Icons + Socket.IO Client
+- **Backend (`server/`):** Node.js + Express.js + Mongoose (MongoDB) + JWT + bcryptjs + Socket.IO + Redis (with in-memory dev fallback) + Cloudinary (with local dev fallback) + Nodemailer (with dev console fallback)
 
-## Product Overview
-
-Borrowly is a peer-to-peer rental marketplace enabling individuals to safely rent out rarely used belongings (up to a strict **₹15,000** maximum replacement value) across categories including Clothing & Fashion, Accessories, selected Electronics & Gadgets, Travel & Outdoor, Home & Living, Events & Parties, Sports & Fitness, and Musical Instruments.
-
-A single registered user account can operate as both a **Renter** and an **Owner** (with additional verification required before publishing a first listing).
+> **Simplified Verification:** No Aadhaar, PAN, or government ID uploads! Users sign up with **Name, Email, Mobile, and optional Password**, then verify **Phone OTP** and **Email OTP** before publishing listings. Badges displayed: **`Phone Verified`** and **`Email Verified`**.
 
 ---
 
-## Non-Negotiable Rules
-
-1. **Maximum replacement value:** ₹15,000 (1,500,000 paise) — enforced at UI, API, admin, and database `CHECK` constraint levels with **no admin override**.
-2. **Mandatory non-zero refundable security deposit:** Every listing and booking must have a deposit `> 0` and `<= replacement_value`.
-3. **Zero renter platform fee:** Platform commission is deducted only from owner rental earnings (category-configurable, locked at booking confirmation). Security deposits are never commissionable.
-4. **UPI-first, platform-only payments:** No card-dependent flows, no UPI PIN collection/storage, no direct owner payments. Server-side webhook verification and sandbox-first integration.
-5. **12-hour return inspection window:** Triggered from server-recorded return confirmation timestamp. No evidence-backed claim within 12 hours automatically initiates a full deposit refund.
-6. **Configurable cancellation policy:** Defaults: `>72h` = 0%, `24–72h` = 5%, `<24h` = 10%, owner cancel = 0% to renter (full refund). Applied only to rental fee, never the security deposit.
-
----
-
-## Target Monorepo Structure
+## Project Structure
 
 ```text
 rentup/
-├── apps/
-│   ├── web/                 # Next.js (App Router), React, TypeScript, Tailwind CSS, Lucide (Phase 1+)
-│   └── api/                 # NestJS modular monolith, REST /api/v1, Socket.IO, Prisma (Phase 2+)
-├── packages/
-│   └── shared/              # Shared TypeScript types, enums, constants, validation schemas (Phase 1/2+)
-├── docs/                    # Additional phase notes, diagrams & ADRs (as needed)
-├── .env.example             # Environment variable template
-├── .gitignore
-├── ARCHITECTURE.md          # System design, module boundaries, roadmap
-├── DATABASE_SCHEMA.md       # Normalized relational schema & constraints
-├── API_DOCUMENTATION.md     # REST & Socket.IO API contract
-├── SECURITY.md              # Security controls, RBAC, privacy & anti-bypass rules
-├── TESTING.md               # Test strategy & 17 critical end-to-end scenarios
-├── DEPLOYMENT.md            # Infrastructure, backups, live-payment gate
-├── TECHNICAL_DECISIONS.md   # Architecture Decision Records (ADRs)
-└── PROJECT_STATUS.md        # Live phase-by-phase progress tracker
+├── client/                  # React + Vite + React Router + Tailwind CSS
+│   ├── public/images/       # Product imagery
+│   └── src/
+│       ├── components/      # Reusable UI primitives, ListingCard, VerificationBadges
+│       ├── context/         # AuthContext, ToastContext
+│       ├── layouts/         # MainLayout (Header, Footer, Mobile Nav)
+│       ├── pages/           # Home, Explore, Categories, ListingDetail, ListItem,
+│       │                    # Login, Register, Verify, Dashboards, Messages, RentalDetail, Admin
+│       ├── services/        # Axios API client & formatters
+│       └── styles/          # Tailwind CSS
+├── server/                  # Node.js + Express + Mongoose REST API + Socket.IO
+│   ├── config/              # env, MongoDB, Redis, Cloudinary
+│   ├── middleware/          # JWT auth, RBAC, upload, rate limiting, error handler
+│   ├── models/              # User, Category, Listing, RentalRequest, Conversation,
+│   │                        # Message, Notification, Review, Report, Promotion, AdminLog, RefreshToken
+│   ├── routes/              # /api/auth, /users, /categories, /listings, /rentals,
+│   │                        # /messages, /notifications, /reviews, /reports, /promotions, /admin
+│   ├── services/            # OTP (Redis/fallback), Email (Nodemailer), Storage (Cloudinary/local), Notifications
+│   ├── utils/               # Constants, crypto, anti-bypass moderation, ₹15k & cancellation rules
+│   ├── tests/               # Node native unit test suite
+│   ├── seed.js              # Seeds 8 categories, 3 dev accounts & 6 listings
+│   └── server.js
+├── docker-compose.yml       # MongoDB + Redis + Server + Client
+├── .env.example
+├── MIGRATION_PLAN.md
+└── package.json
 ```
 
-*(Note: `apps/` and `packages/` will be scaffolded starting in Phase 1 and Phase 2.)*
-
 ---
 
-## Local Environment Prerequisites
+## Local Development Setup
 
-| Tool | Detected Status (Phase 0) | Notes |
-| --- | --- | --- |
-| Node.js | `v26.14.0` installed | Verify Next.js / NestJS / Prisma compatibility in Phases 1–2 |
-| npm | `11.21.3` installed | Used as workspace package manager (`npm workspaces`) |
-| Git | `2.56.1.windows.2` installed | Connected to `origin/main` |
-| PostgreSQL | **Not detected** | Required before Phase 2 migrations (install locally via `winget`, Docker, or use a cloud PostgreSQL DB) |
-| Redis | Not detected (optional for dev) | Optional for dev; recommended for Socket.IO scaling & job queues in production |
-
----
-
-## Development Setup (Planned — updated as phases ship)
-
+### Option A — Docker Compose (Recommended)
 ```bash
-# 1. Copy environment template
+docker compose up --build
+```
+- Frontend: `http://localhost:5173`
+- Backend API: `http://localhost:5000/api/health`
+
+### Option B — Local Node.js + MongoDB
+```bash
+# 1. Copy environment variables
 cp .env.example .env
 
-# 2. Install workspace dependencies (available starting Phase 1)
+# 2. Install dependencies
 npm install
 
-# 3. Database setup (available starting Phase 2)
-npm run db:migrate --workspace=apps/api
-npm run db:seed --workspace=apps/api
+# 3. Seed MongoDB (requires running MongoDB at MONGODB_URI)
+npm run seed
 
-# 4. Run dev servers (available starting Phase 1/2)
-npm run dev:web
-npm run dev:api
+# 4. Run unit tests
+npm test
+
+# 5. Start backend & frontend
+npm run dev:server
+npm run dev:client
 ```
 
 ---
 
-## Development Roadmap
-
-- **Phase 0:** Existing Project Inspection & Architecture *(Complete)*
-- **Phase 1:** Design System & Frontend Foundation *(Complete)*
-- **Phase 2:** Database & Backend Foundation *(Code Complete — awaiting PostgreSQL `DATABASE_URL` to run migrations & seed)*
-- **Phase 3:** Authentication & Verification *(Code Complete — live DB/SMS credentials pending)*
-- **Phase 4:** Categories & Listing Management *(Code Complete — live DB/S3 pending)*
-- **Phase 5:** Marketplace Search & Discovery *(Code Complete — live DB pending)*
-- **Phase 6:** Booking Engine *(Code Complete — live DB pending)*
-- **Phase 7:** In-App Messaging & Anti-Bypass *(Code Complete — live DB pending)*
-- **Phase 8:** Payments, Deposits & Payouts *(Code Complete — Sandbox only, live payments blocked)*
-- **Phase 9:** Handover, Return & Disputes *(Code Complete — live DB pending)*
-- **Phase 10:** Owner & Renter Dashboards *(Code Complete — live DB pending)*
-- **Phase 11:** Listing Boost & Advertising *(Code Complete — live DB/ads disabled)*
-- **Phase 12:** Admin & Moderation *(Code Complete — live DB pending)*
-- **Phase 13:** Testing & Quality Assurance *(Unit/Logic & HTTP Security PASSED — live DB E2E pending)*
-- **Phase 14:** Deployment Preparation *(Complete — Dockerfiles, CI & deployment docs ready; not deployed)*
+## Dev Seed Accounts (after `npm run seed`)
+- **Admin:** `admin@rentup.example` / `RentUp@123` (or phone `9000000001`, dev OTP `123456`)
+- **Verified Owner:** `rohan@rentup.example` / `RentUp@123` (phone `9000000002`, dev OTP `123456`)
+- **Renter:** `aarav@rentup.example` / `RentUp@123` (phone `9000000003`, dev OTP `123456`)
 
 ---
 
-## Documentation Index
-
-- [PROJECT_STATUS.md](./PROJECT_STATUS.md)
-- [ARCHITECTURE.md](./ARCHITECTURE.md)
-- [TECHNICAL_DECISIONS.md](./TECHNICAL_DECISIONS.md)
-- [DATABASE_SCHEMA.md](./DATABASE_SCHEMA.md)
-- [API_DOCUMENTATION.md](./API_DOCUMENTATION.md)
-- [SECURITY.md](./SECURITY.md)
-- [TESTING.md](./TESTING.md)
-- [DEPLOYMENT.md](./DEPLOYMENT.md)
-- [.env.example](./.env.example)
+## Key Marketplace Rules Enforced on Backend
+- Maximum replacement value: **₹15,000** (no admin override)
+- Mandatory non-zero refundable security deposit (`> 0` and `<= replacementValue`)
+- Zero separate renter platform fee
+- Restricted electronics blocked (phones, laptops, tablets, consoles, drones, DSLRs)
+- Both **Phone Verified** and **Email Verified** required to publish listings
+- Anti-bypass chat moderation (blocks phone numbers, emails, UPI IDs, external payment links)
+- Exact pickup address hidden until booking confirmation
+- 12-hour post-return inspection countdown with automatic full deposit refund sweep

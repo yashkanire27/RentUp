@@ -1,13 +1,9 @@
 # Dependencies
 node_modules/
-.pnp
-.pnp.js
 
 # Builds & caches
-.next/
-out/
+client/dist/
 dist/
-build/
 coverage/
 *.tsbuildinfo
 
@@ -16,11 +12,10 @@ coverage/
 .env.*
 !.env.example
 
-# Local dev uploads & private mock storage
+# Local dev uploads & logs
 uploads/
+server/uploads/
 tmp/
-
-# Logs
 logs/
 *.log
 npm-debug.log*
@@ -30,7 +25,3 @@ npm-debug.log*
 Thumbs.db
 .vscode/
 .idea/
-
-# Prisma
-apps/api/prisma/*.db
-apps/api/prisma/*.db-journal

@@ -1,0 +1,76 @@
+# RentUp MERN Stack — Docker Compose
+# Usage: docker compose up --build
+
+services:
+  mongo:
+    image: mongo:7
+    container_name: rentup-mongo
+    restart: unless-stopped
+    ports:
+      - '27017:27017'
+    volumes:
+      - rentup_mongodata:/data/db
+    healthcheck:
+      test: ['CMD', 'mongosh', '--eval', "db.adminCommand('ping')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    container_name: rentup-redis
+    restart: unless-stopped
+    ports:
+      - '6379:6379'
+    volumes:
+      - rentup_redisdata:/data
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  server:
+    build:
+      context: ./server
+    container_name: rentup-server
+    restart: unless-stopped
+    ports:
+      - '5000:5000'
+    env_file:
+      - .env.example
+    environment:
+      NODE_ENV: production
+      PORT: 5000
+      MONGODB_URI: mongodb://mongo:27017/rentup
+      REDIS_URL: redis://redis:6379
+      CLIENT_URL: http://localhost:5173
+      DEV_MOCK_OTP_ENABLED: 'false'
+    depends_on:
+      mongo:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ['CMD', 'wget', '-qO-', 'http://127.0.0.1:5000/api/health']
+      interval: 20s
+      timeout: 5s
+      retries: 5
+
+  client:
+    build:
+      context: ./client
+      args:
+        VITE_API_URL: http://localhost:5000/api
+        VITE_WS_URL: http://localhost:5000
+        VITE_BRAND_NAME: RentUp
+    container_name: rentup-client
+    restart: unless-stopped
+    ports:
+      - '5173:80'
+    depends_on:
+      - server
+
+volumes:
+  rentup_mongodata:
+  rentup_redisdata:

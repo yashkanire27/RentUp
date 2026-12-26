@@ -1,24 +1,19 @@
 {
-  "name": "rentup-borrowly",
+  "name": "rentup-mern",
   "private": true,
-  "version": "0.1.0",
-  "description": "Borrowly (RentUp) — Peer-to-Peer Rental Marketplace for India",
+  "version": "1.0.0",
+  "description": "RentUp — Peer-to-Peer Rental Marketplace (MERN Stack)",
   "workspaces": [
-    "packages/*",
-    "apps/*"
+    "client",
+    "server"
   ],
   "scripts": {
-    "dev:web": "npm run dev --workspace=apps/web",
-    "dev:api": "npm run start:dev --workspace=apps/api",
-    "build:shared": "npm run build --workspace=packages/shared",
-    "build:web": "npm run build --workspace=packages/shared && npm run build --workspace=apps/web",
-    "build:api": "npm run build --workspace=packages/shared && npm run build --workspace=apps/api",
-    "build": "npm run build:shared && npm run build:web && npm run build:api",
-    "typecheck": "npm run typecheck --workspace=packages/shared && npm run typecheck --workspace=apps/web && npm run typecheck --workspace=apps/api",
-    "lint": "npm run lint --workspace=apps/web",
-    "test:api": "npm run test --workspace=apps/api"
-  },
-  "engines": {
-    "node": ">=20.0.0"
+    "dev:client": "npm run dev --workspace=client",
+    "dev:server": "npm run dev --workspace=server",
+    "build": "npm run build --workspace=client",
+    "build:client": "npm run build --workspace=client",
+    "start:server": "npm run start --workspace=server",
+    "seed": "npm run seed --workspace=server",
+    "test": "npm run test --workspace=server"
   }
 }
