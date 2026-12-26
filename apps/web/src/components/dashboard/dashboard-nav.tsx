@@ -7,6 +7,7 @@ import { cn } from '@/lib/utils';
 const tabs = [
   { href: '/dashboard/renter', label: 'Renter dashboard' },
   { href: '/dashboard/owner', label: 'Owner dashboard' },
+  { href: '/messages', label: 'Messages' },
   { href: '/account', label: 'Account & KYC' },
 ];
 

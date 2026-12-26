@@ -50,6 +50,27 @@ interface AuditLogRow {
   createdAt: string;
 }
 
+interface DisputeRow {
+  id: string;
+  type: string;
+  status: string;
+  claimedAmountPaise: number;
+  description: string;
+  booking: { bookingCode: string; status: string };
+}
+
+interface MessageReportRow {
+  id: string;
+  reason: string;
+  status: string;
+  message: {
+    id: string;
+    body: string;
+    riskScore: number;
+    moderationAction: string;
+  };
+}
+
 export default function AdminDashboardPage() {
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState('');
@@ -57,19 +78,27 @@ export default function AdminDashboardPage() {
   const [overview, setOverview] = React.useState<OverviewStats | null>(null);
   const [pendingListings, setPendingListings] = React.useState<AdminListingRow[]>([]);
   const [auditLogs, setAuditLogs] = React.useState<AuditLogRow[]>([]);
+  const [disputes, setDisputes] = React.useState<DisputeRow[]>([]);
+  const [reports, setReports] = React.useState<MessageReportRow[]>([]);
 
   const loadAdminData = React.useCallback(async () => {
     setLoading(true);
     setError('');
     try {
-      const [ov, lst, logs] = await Promise.all([
+      const [ov, lst, logs, dsp, mod] = await Promise.all([
         apiRequest<OverviewStats>('/admin/analytics/overview'),
         apiRequest<{ listings: AdminListingRow[] }>('/admin/listings?status=PENDING_APPROVAL'),
         apiRequest<{ logs: AuditLogRow[] }>('/admin/audit-logs'),
+        apiRequest<{ disputes: DisputeRow[] }>('/admin/disputes').catch(() => ({ disputes: [] })),
+        apiRequest<{ openReports: MessageReportRow[] }>('/moderation/messages').catch(() => ({
+          openReports: [],
+        })),
       ]);
       setOverview(ov);
       setPendingListings(lst.listings ?? []);
       setAuditLogs(logs.logs ?? []);
+      setDisputes(dsp.disputes ?? []);
+      setReports(mod.openReports ?? []);
     } catch (err) {
       setError(
         err instanceof ApiError
@@ -100,6 +129,39 @@ export default function AdminDashboardPage() {
       await loadAdminData();
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Moderation action failed.');
+    }
+  }
+
+  async function resolveDispute(disputeId: string, decision: 'RESOLVED_FULL_REFUND' | 'RESOLVED_NO_DEDUCTION') {
+    setError('');
+    setNotice('');
+    try {
+      await apiRequest(`/disputes/admin/${disputeId}/resolve`, {
+        method: 'POST',
+        body: JSON.stringify({
+          decision,
+          resolutionNotes: `Resolved via admin console (${decision}).`,
+        }),
+      });
+      setNotice(`Dispute resolved (${decision}) and audited.`);
+      await loadAdminData();
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'Could not resolve dispute.');
+    }
+  }
+
+  async function resolveReport(reportId: string, status: 'DISMISSED' | 'ACTION_TAKEN') {
+    setError('');
+    setNotice('');
+    try {
+      await apiRequest(`/moderation/reports/${reportId}/resolve`, {
+        method: 'POST',
+        body: JSON.stringify({ status, resolutionNote: `Marked ${status} in admin queue.` }),
+      });
+      setNotice(`Message report marked ${status}.`);
+      await loadAdminData();
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'Could not resolve report.');
     }
   }
 
@@ -187,6 +249,87 @@ export default function AdminDashboardPage() {
                             onClick={() => moderateListing(l.id, 'REJECTED')}
                           >
                             Reject
+                          </Button>
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            )}
+          </section>
+
+          <section className="space-y-3">
+            <h2 className="text-xl font-bold text-ink">Damage claims &amp; disputes</h2>
+            {disputes.length === 0 ? (
+              <EmptyState
+                title="No disputes logged"
+                description="Evidence-backed claims submitted within the 12-hour inspection window appear here."
+              />
+            ) : (
+              <Table>
+                <TableHead>
+                  <TableRow>
+                    <TableHeaderCell>Booking</TableHeaderCell>
+                    <TableHeaderCell>Status</TableHeaderCell>
+                    <TableHeaderCell>Claimed</TableHeaderCell>
+                    <TableHeaderCell>Reason</TableHeaderCell>
+                    <TableHeaderCell>Actions</TableHeaderCell>
+                  </TableRow>
+                </TableHead>
+                <TableBody>
+                  {disputes.map((d) => (
+                    <TableRow key={d.id}>
+                      <TableCell className="font-mono text-xs">{d.booking.bookingCode}</TableCell>
+                      <TableCell><Badge variant="warning">{d.status}</Badge></TableCell>
+                      <TableCell className="tabular-nums">{formatINRFromPaise(d.claimedAmountPaise)}</TableCell>
+                      <TableCell className="max-w-xs truncate text-xs text-ink-muted">{d.description}</TableCell>
+                      <TableCell>
+                        {d.status === 'OPEN' || d.status === 'UNDER_REVIEW' ? (
+                          <Button size="sm" variant="outline" onClick={() => resolveDispute(d.id, 'RESOLVED_FULL_REFUND')}>
+                            Full refund
+                          </Button>
+                        ) : (
+                          <span className="text-xs text-ink-subtle">—</span>
+                        )}
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            )}
+          </section>
+
+          <section className="space-y-3">
+            <h2 className="text-xl font-bold text-ink">Reported chat messages</h2>
+            {reports.length === 0 ? (
+              <EmptyState
+                title="Moderation queue clear"
+                description="Flagged off-platform contact attempts and user reports appear here."
+              />
+            ) : (
+              <Table>
+                <TableHead>
+                  <TableRow>
+                    <TableHeaderCell>Message</TableHeaderCell>
+                    <TableHeaderCell>Risk</TableHeaderCell>
+                    <TableHeaderCell>Report reason</TableHeaderCell>
+                    <TableHeaderCell>Actions</TableHeaderCell>
+                  </TableRow>
+                </TableHead>
+                <TableBody>
+                  {reports.map((r) => (
+                    <TableRow key={r.id}>
+                      <TableCell className="max-w-xs truncate text-xs">{r.message.body}</TableCell>
+                      <TableCell><Badge variant="danger">{r.message.riskScore}</Badge></TableCell>
+                      <TableCell className="text-xs text-ink-muted">{r.reason}</TableCell>
+                      <TableCell>
+                        <div className="flex gap-2">
+                          <Button size="sm" variant="outline" onClick={() => resolveReport(r.id, 'DISMISSED')}>
+                            Dismiss
+                          </Button>
+                          <Button size="sm" variant="danger" onClick={() => resolveReport(r.id, 'ACTION_TAKEN')}>
+                            Action taken
                           </Button>
                         </div>
                       </TableCell>

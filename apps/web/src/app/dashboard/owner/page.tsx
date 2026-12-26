@@ -59,6 +59,34 @@ interface OwnerFinanceSummary {
   }>;
 }
 
+interface PromotionPackage {
+  id: string;
+  name: string;
+  promotionType: string;
+  durationDays: number;
+  pricePaise: number;
+}
+
+interface PromotionAnalytics {
+  promotions: Array<{
+    id: string;
+    status: string;
+    impressionsCount: number;
+    clicksCount: number;
+    bookingRequestsCount: number;
+    listing: { title: string };
+    package: { name: string; pricePaise: number };
+  }>;
+  summary: {
+    totalPromotions: number;
+    activeCount: number;
+    totalSpendPaise: number;
+    totalImpressions: number;
+    totalClicks: number;
+    totalBookingRequests: number;
+  };
+}
+
 export default function OwnerDashboardPage() {
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState('');
@@ -66,19 +94,33 @@ export default function OwnerDashboardPage() {
   const [listings, setListings] = React.useState<OwnerListing[]>([]);
   const [bookings, setBookings] = React.useState<OwnerBooking[]>([]);
   const [finance, setFinance] = React.useState<OwnerFinanceSummary | null>(null);
+  const [packages, setPackages] = React.useState<PromotionPackage[]>([]);
+  const [promoAnalytics, setPromoAnalytics] = React.useState<PromotionAnalytics | null>(null);
+  const [selectedBoostListing, setSelectedBoostListing] = React.useState('');
+  const [selectedPackage, setSelectedPackage] = React.useState('');
 
   const loadData = React.useCallback(async () => {
     setLoading(true);
     setError('');
     try {
-      const [lst, bk, fin] = await Promise.all([
+      const [lst, bk, fin, pkgs, ana] = await Promise.all([
         apiRequest<{ listings: OwnerListing[] }>('/listings/mine'),
         apiRequest<{ asOwner: OwnerBooking[] }>('/bookings/mine'),
         apiRequest<OwnerFinanceSummary>('/finance/owner/summary'),
+        apiRequest<{ packages: PromotionPackage[] }>('/promotions/packages').catch(() => ({
+          packages: [],
+        })),
+        apiRequest<PromotionAnalytics>('/promotions/mine/analytics').catch(() => null),
       ]);
-      setListings(lst.listings ?? []);
+      const loadedListings = lst.listings ?? [];
+      setListings(loadedListings);
       setBookings(bk.asOwner ?? []);
       setFinance(fin);
+      setPackages(pkgs.packages ?? []);
+      setPromoAnalytics(ana);
+      const firstApproved = loadedListings.find((l) => l.status === 'APPROVED');
+      setSelectedBoostListing((prev) => prev || firstApproved?.id || '');
+      setSelectedPackage((prev) => prev || pkgs.packages?.[0]?.id || '');
     } catch (err) {
       setError(
         err instanceof ApiError
@@ -103,6 +145,25 @@ export default function OwnerDashboardPage() {
       await loadData();
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Action failed.');
+    }
+  }
+
+  async function handlePurchaseBoost() {
+    if (!selectedBoostListing || !selectedPackage) return;
+    setActionMessage('');
+    setError('');
+    try {
+      await apiRequest('/promotions/purchase', {
+        method: 'POST',
+        body: JSON.stringify({
+          listingId: selectedBoostListing,
+          packageId: selectedPackage,
+        }),
+      });
+      setActionMessage('Sandbox listing boost activated! Sponsored label will appear in discovery.');
+      await loadData();
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'Could not purchase boost.');
     }
   }
 
@@ -184,7 +245,11 @@ export default function OwnerDashboardPage() {
                 <TableBody>
                   {bookings.map((b) => (
                     <TableRow key={b.id}>
-                      <TableCell className="font-mono text-xs">{b.bookingCode}</TableCell>
+                      <TableCell className="font-mono text-xs">
+                        <Link href={`/bookings/${b.id}`} className="text-brand underline">
+                          {b.bookingCode}
+                        </Link>
+                      </TableCell>
                       <TableCell className="font-medium">{b.listing.title}</TableCell>
                       <TableCell>
                         <Badge variant={b.status === 'REQUESTED' ? 'warning' : 'brand'}>
@@ -268,6 +333,96 @@ export default function OwnerDashboardPage() {
                   ))}
                 </TableBody>
               </Table>
+            )}
+          </section>
+
+          {/* Boost & Promotions */}
+          <section className="space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 className="text-xl font-bold text-ink">Listing boosts &amp; promotion analytics</h2>
+                <p className="text-xs text-ink-muted">
+                  Only APPROVED listings can be promoted. Sponsored items are always clearly labelled.
+                </p>
+              </div>
+              {promoAnalytics ? (
+                <Badge variant="brand">
+                  Spend: {formatINRFromPaise(promoAnalytics.summary.totalSpendPaise)} • Active:{' '}
+                  {promoAnalytics.summary.activeCount}
+                </Badge>
+              ) : null}
+            </div>
+
+            {packages.length > 0 && listings.some((l) => l.status === 'APPROVED') ? (
+              <Card className="p-5 flex flex-col gap-3 sm:flex-row sm:items-end">
+                <div className="flex-1 space-y-1">
+                  <label className="block text-xs font-medium text-ink">Approved listing</label>
+                  <select
+                    value={selectedBoostListing}
+                    onChange={(e) => setSelectedBoostListing(e.target.value)}
+                    className="h-10 w-full rounded-xl border border-line-strong bg-surface px-3 text-sm"
+                  >
+                    {listings
+                      .filter((l) => l.status === 'APPROVED')
+                      .map((l) => (
+                        <option key={l.id} value={l.id}>
+                          {l.title}
+                        </option>
+                      ))}
+                  </select>
+                </div>
+                <div className="flex-1 space-y-1">
+                  <label className="block text-xs font-medium text-ink">Boost package</label>
+                  <select
+                    value={selectedPackage}
+                    onChange={(e) => setSelectedPackage(e.target.value)}
+                    className="h-10 w-full rounded-xl border border-line-strong bg-surface px-3 text-sm"
+                  >
+                    {packages.map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {p.name} — {formatINRFromPaise(p.pricePaise)}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <Button size="md" onClick={handlePurchaseBoost}>
+                  Boost (Sandbox)
+                </Button>
+              </Card>
+            ) : null}
+
+            {promoAnalytics && promoAnalytics.promotions.length > 0 ? (
+              <Table>
+                <TableHead>
+                  <TableRow>
+                    <TableHeaderCell>Listing</TableHeaderCell>
+                    <TableHeaderCell>Package</TableHeaderCell>
+                    <TableHeaderCell>Status</TableHeaderCell>
+                    <TableHeaderCell>Impressions / Clicks / Requests</TableHeaderCell>
+                  </TableRow>
+                </TableHead>
+                <TableBody>
+                  {promoAnalytics.promotions.map((p) => (
+                    <TableRow key={p.id}>
+                      <TableCell className="font-medium">{p.listing.title}</TableCell>
+                      <TableCell>{p.package.name}</TableCell>
+                      <TableCell>
+                        <Badge variant={p.status === 'ACTIVE' ? 'success' : 'neutral'}>
+                          {p.status}
+                        </Badge>
+                      </TableCell>
+                      <TableCell className="tabular-nums text-ink-muted">
+                        {p.impressionsCount} / {p.clicksCount} / {p.bookingRequestsCount}
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            ) : (
+              <EmptyState
+                title="No active promotions"
+                description="Boost an approved listing to increase visibility in search and city feeds."
+              />
             )}
           </section>
         </>

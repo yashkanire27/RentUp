@@ -150,3 +150,10 @@ Testing strategy and critical end-to-end scenario matrix for **RentUp / Borrowly
 - **Not yet marked production-ready — pending external infrastructure:**
   - Live PostgreSQL E2E tests (migrations, seed, booking concurrency race condition, webhook DB deduplication, 12h auto-refund job against real DB)
   - Chrome visual/mobile-viewport Playwright audit (`DevToolsActivePort` not enabled on host)
+
+### Post-Phase 14 Web Flow Expansion (2026-12-26)
+- Added `/messages` (Socket.IO + REST chat UI), `/bookings/[id]` (checkout/lifecycle/12h timer/claims/reviews), interactive `ListingActions` on `/listings/[id]`, and full API-backed listing creation form on `/list-item`.
+- `npm run typecheck` (all 3 workspaces): **PASSED**
+- `npm run lint` (`next lint`): **PASSED** (`No ESLint warnings or errors`)
+- `npm run test:api` (`jest`): **PASSED** (14 suites, 65/65 tests)
+- `npm run build` (shared + `next build` 15 routes + `nest build`): **PASSED**

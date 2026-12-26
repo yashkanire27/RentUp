@@ -23,6 +23,7 @@ import { ReviewsModule } from './reviews/reviews.module';
 import { PromotionsModule } from './promotions/promotions.module';
 import { AdsModule } from './ads/ads.module';
 import { AdminModule } from './admin/admin.module';
+import { ScheduledJobsModule } from './jobs/scheduled-jobs.module';
 import { JwtAuthGuard } from './common/guards/jwt-auth.guard';
 import { RolesGuard } from './common/guards/roles.guard';
 import { GlobalExceptionFilter } from './common/filters/http-exception.filter';
@@ -56,6 +57,7 @@ import { ResponseEnvelopeInterceptor } from './common/interceptors/response-enve
     PromotionsModule,
     AdsModule,
     AdminModule,
+    ScheduledJobsModule,
   ],
   providers: [
     { provide: APP_GUARD, useClass: JwtAuthGuard },

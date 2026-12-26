@@ -6,7 +6,7 @@ import { formatINRFromPaise } from '@rentup/shared';
 import { DashboardNav } from '@/components/dashboard/dashboard-nav';
 import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
-import { buttonStyles } from '@/components/ui/button';
+import { Button, buttonStyles } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
 import {
@@ -98,9 +98,14 @@ export default function RenterDashboardPage() {
             Track bookings, refundable security deposits, saved items, and conversations.
           </p>
         </div>
-        <Link href="/explore" className={buttonStyles({ variant: 'primary', size: 'sm' })}>
-          Explore rentals
-        </Link>
+        <div className="flex gap-2">
+          <Link href="/messages" className={buttonStyles({ variant: 'outline', size: 'sm' })}>
+            Messages
+          </Link>
+          <Link href="/explore" className={buttonStyles({ variant: 'primary', size: 'sm' })}>
+            Explore rentals
+          </Link>
+        </div>
       </div>
 
       <DashboardNav />
@@ -155,7 +160,11 @@ export default function RenterDashboardPage() {
                 <TableBody>
                   {bookings.map((b) => (
                     <TableRow key={b.id}>
-                      <TableCell className="font-mono text-xs">{b.bookingCode}</TableCell>
+                      <TableCell className="font-mono text-xs">
+                        <Link href={`/bookings/${b.id}`} className="text-brand underline">
+                          {b.bookingCode}
+                        </Link>
+                      </TableCell>
                       <TableCell className="font-medium">{b.listing.title}</TableCell>
                       <TableCell>
                         <Badge variant="brand">{b.status}</Badge>
@@ -204,6 +213,63 @@ export default function RenterDashboardPage() {
                         <Badge variant={d.status.includes('REFUND') ? 'success' : 'warning'}>
                           {d.status}
                         </Badge>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            )}
+          </section>
+          <section className="space-y-3">
+            <h2 className="text-xl font-bold text-ink">Saved listings</h2>
+            {saved.length === 0 ? (
+              <EmptyState
+                title="No saved items yet"
+                description="Tap Save on any listing page to keep favourites handy here."
+              />
+            ) : (
+              <Table>
+                <TableHead>
+                  <TableRow>
+                    <TableHeaderCell>Title</TableHeaderCell>
+                    <TableHeaderCell>City</TableHeaderCell>
+                    <TableHeaderCell>Daily rate</TableHeaderCell>
+                    <TableHeaderCell>Action</TableHeaderCell>
+                  </TableRow>
+                </TableHead>
+                <TableBody>
+                  {saved.map((item) => (
+                    <TableRow key={item.id}>
+                      <TableCell className="font-medium">
+                        <Link href={`/listings/${item.id}`} className="text-brand hover:underline">
+                          {item.title}
+                        </Link>
+                      </TableCell>
+                      <TableCell>{item.city}</TableCell>
+                      <TableCell className="tabular-nums">
+                        {formatINRFromPaise(item.dailyRatePaise)}
+                      </TableCell>
+                      <TableCell>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={async () => {
+                            try {
+                              await apiRequest(`/users/me/saved/${item.id}`, {
+                                method: 'DELETE',
+                              });
+                              setSaved((prev) => prev.filter((s) => s.id !== item.id));
+                            } catch (err) {
+                              setError(
+                                err instanceof ApiError
+                                  ? err.message
+                                  : 'Could not remove saved listing.'
+                              );
+                            }
+                          }}
+                        >
+                          Remove
+                        </Button>
                       </TableCell>
                     </TableRow>
                   ))}
