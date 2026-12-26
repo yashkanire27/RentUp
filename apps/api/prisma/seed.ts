@@ -215,10 +215,10 @@ async function seedDevUsersAndListings() {
   const now = new Date();
 
   const admin = await prisma.user.upsert({
-    where: { phoneE164: '+910000000001' },
+    where: { phoneE164: '+919000000001' },
     update: {},
     create: {
-      phoneE164: '+910000000001',
+      phoneE164: '+919000000001',
       email: 'admin.dev@borrowly.example',
       role: UserRole.ADMIN,
       termsAcceptedAt: now,
@@ -229,10 +229,10 @@ async function seedDevUsersAndListings() {
   });
 
   await prisma.user.upsert({
-    where: { phoneE164: '+910000000002' },
+    where: { phoneE164: '+919000000002' },
     update: {},
     create: {
-      phoneE164: '+910000000002',
+      phoneE164: '+919000000002',
       email: 'support.dev@borrowly.example',
       role: UserRole.SUPPORT_MODERATOR,
       termsAcceptedAt: now,
@@ -243,10 +243,10 @@ async function seedDevUsersAndListings() {
   });
 
   const owner = await prisma.user.upsert({
-    where: { phoneE164: '+910000000003' },
+    where: { phoneE164: '+919000000003' },
     update: {},
     create: {
-      phoneE164: '+910000000003',
+      phoneE164: '+919000000003',
       email: 'owner.dev@borrowly.example',
       role: UserRole.USER,
       isOwnerEnabled: true,
@@ -260,6 +260,7 @@ async function seedDevUsersAndListings() {
           status: VerificationStatus.VERIFIED,
           providerName: 'manual_sandbox',
           maskedIdRef: 'DEV-SEED-XXXX',
+          addressVerifiedAt: now,
           verifiedAt: now,
           reviewedBy: admin.id,
         },
@@ -268,10 +269,10 @@ async function seedDevUsersAndListings() {
   });
 
   await prisma.user.upsert({
-    where: { phoneE164: '+910000000004' },
+    where: { phoneE164: '+919000000004' },
     update: {},
     create: {
-      phoneE164: '+910000000004',
+      phoneE164: '+919000000004',
       email: 'renter.dev@borrowly.example',
       role: UserRole.USER,
       termsAcceptedAt: now,
@@ -280,6 +281,25 @@ async function seedDevUsersAndListings() {
       },
     },
   });
+
+  // Ensure verified owner has a primary payout account & profile photo for publish readiness
+  await prisma.userProfile.updateMany({
+    where: { userId: owner.id, avatarUrl: null },
+    data: { avatarUrl: '/images/sherwani.svg' },
+  });
+  const existingPayout = await prisma.payoutAccount.findFirst({ where: { userId: owner.id } });
+  if (!existingPayout) {
+    await prisma.payoutAccount.create({
+      data: {
+        userId: owner.id,
+        accountType: 'UPI',
+        maskedIdentifier: 'ro**@okaxis',
+        beneficiaryName: 'Rohan Deshmukh',
+        verificationStatus: VerificationStatus.VERIFIED,
+        isPrimary: true,
+      },
+    });
+  }
 
   const existingAddress = await prisma.address.findFirst({ where: { userId: owner.id } });
   const ownerAddress =
@@ -297,43 +317,148 @@ async function seedDevUsersAndListings() {
       },
     }));
 
-  const fashionCat = await prisma.category.findUnique({ where: { slug: 'clothing-fashion' } });
-  const sherwaniSub = fashionCat
-    ? await prisma.subcategory.findUnique({
-        where: { categoryId_slug: { categoryId: fashionCat.id, slug: 'sherwanis' } },
-      })
-    : null;
+  const sampleListings = [
+    {
+      catSlug: 'clothing-fashion',
+      subSlug: 'sherwanis',
+      city: 'Mumbai',
+      localityArea: 'Bandra West',
+      title: 'Ivory & Gold Embroidered Wedding Sherwani (Dev Seed)',
+      slug: 'dev-seed-ivory-gold-sherwani',
+      description: 'Silk-blend wedding sherwani worn once, freshly dry-cleaned with matching stole and churidar.',
+      condition: ItemCondition.NEW_LIKE,
+      accessories: ['Matching stole', 'Cream churidar', 'Garment cover'],
+      replacementValuePaise: 850000,
+      dailyRatePaise: 65000,
+      weekendRatePaise: 150000,
+      securityDepositPaise: 200000,
+      imageUrl: '/images/sherwani.svg',
+      storageKey: 'dev-seed/sherwani.svg',
+    },
+    {
+      catSlug: 'clothing-fashion',
+      subSlug: 'lehengas',
+      city: 'Pune',
+      localityArea: 'Koregaon Park',
+      title: 'Terracotta Rose Festive Lehenga & Dupatta (Dev Seed)',
+      slug: 'dev-seed-terracotta-lehenga',
+      description: 'Lightweight georgette lehenga with mirror and zari accents — ideal for mehendi and weddings.',
+      condition: ItemCondition.EXCELLENT,
+      accessories: ['Embroidered blouse', 'Net dupatta', 'Storage pouch'],
+      replacementValuePaise: 1200000,
+      dailyRatePaise: 85000,
+      weekendRatePaise: 195000,
+      securityDepositPaise: 280000,
+      imageUrl: '/images/lehenga.jpg',
+      storageKey: 'dev-seed/lehenga.jpg',
+    },
+    {
+      catSlug: 'electronics-gadgets',
+      subSlug: 'bluetooth-speakers',
+      city: 'Bengaluru',
+      localityArea: 'Indiranagar',
+      title: 'Portable Bluetooth Party Speaker 40W (Dev Seed)',
+      slug: 'dev-seed-bluetooth-speaker',
+      description: '40W stereo sound with 12-hour battery and splash resistance. Strictly eligible affordable electronics.',
+      condition: ItemCondition.EXCELLENT,
+      accessories: ['USB-C cable', 'AUX cable', 'Carry sleeve'],
+      replacementValuePaise: 950000,
+      dailyRatePaise: 45000,
+      weekendRatePaise: 95000,
+      securityDepositPaise: 200000,
+      imageUrl: '/images/speaker.jpg',
+      storageKey: 'dev-seed/speaker.jpg',
+    },
+    {
+      catSlug: 'electronics-gadgets',
+      subSlug: 'mini-projectors',
+      city: 'Bengaluru',
+      localityArea: 'HSR Layout',
+      title: 'Compact Full-HD Mini LED Projector (Dev Seed)',
+      slug: 'dev-seed-mini-projector',
+      description: 'Portable 1080p-input mini projector for balcony movie nights, screenings, and birthdays.',
+      condition: ItemCondition.NEW_LIKE,
+      accessories: ['Remote', 'Power adapter', 'HDMI cable', 'Hard case'],
+      replacementValuePaise: 1150000,
+      dailyRatePaise: 55000,
+      weekendRatePaise: 120000,
+      securityDepositPaise: 250000,
+      imageUrl: '/images/projector.jpg',
+      storageKey: 'dev-seed/projector.jpg',
+    },
+    {
+      catSlug: 'travel-outdoor',
+      subSlug: 'tents',
+      city: 'Pune',
+      localityArea: 'Baner',
+      title: '2-Person Waterproof Camping Dome Tent + Mat (Dev Seed)',
+      slug: 'dev-seed-camping-tent',
+      description: 'Easy 10-minute pitch dome tent with rainfly, mosquito mesh, and folded foam mat.',
+      condition: ItemCondition.GOOD,
+      accessories: ['Rainfly', '8 pegs & ropes', 'Foam mat', 'Carry sack'],
+      replacementValuePaise: 680000,
+      dailyRatePaise: 35000,
+      weekendRatePaise: 75000,
+      securityDepositPaise: 150000,
+      imageUrl: '/images/tent.jpg',
+      storageKey: 'dev-seed/tent.jpg',
+    },
+    {
+      catSlug: 'musical-instruments',
+      subSlug: 'guitars',
+      city: 'Mumbai',
+      localityArea: 'Powai',
+      title: 'Natural Spruce Acoustic Guitar + Gig Bag (Dev Seed)',
+      slug: 'dev-seed-acoustic-guitar',
+      description: 'Warm dreadnought acoustic guitar with fresh bronze strings for college fests and open mics.',
+      condition: ItemCondition.EXCELLENT,
+      accessories: ['Padded gig bag', 'Capo', '3 picks', 'Clip-on tuner'],
+      replacementValuePaise: 920000,
+      dailyRatePaise: 38000,
+      weekendRatePaise: 85000,
+      securityDepositPaise: 180000,
+      imageUrl: '/images/guitar.jpg',
+      storageKey: 'dev-seed/guitar.jpg',
+    },
+  ];
 
-  if (fashionCat && sherwaniSub) {
+  for (const item of sampleListings) {
+    const cat = await prisma.category.findUnique({ where: { slug: item.catSlug } });
+    const sub = cat
+      ? await prisma.subcategory.findUnique({
+          where: { categoryId_slug: { categoryId: cat.id, slug: item.subSlug } },
+        })
+      : null;
+    if (!cat || !sub) continue;
+
     await prisma.listing.upsert({
-      where: { slug: 'dev-seed-ivory-gold-sherwani' },
-      update: {},
+      where: { slug: item.slug },
+      update: { city: item.city, localityArea: item.localityArea, status: ListingStatus.APPROVED },
       create: {
         ownerId: owner.id,
-        categoryId: fashionCat.id,
-        subcategoryId: sherwaniSub.id,
+        categoryId: cat.id,
+        subcategoryId: sub.id,
         addressId: ownerAddress.id,
-        city: 'Mumbai',
-        localityArea: 'Bandra West',
-        title: 'Ivory & Gold Embroidered Wedding Sherwani (Dev Seed)',
-        slug: 'dev-seed-ivory-gold-sherwani',
-        description:
-          'Development seed listing — silk-blend wedding sherwani worn once, freshly dry-cleaned.',
-        condition: ItemCondition.NEW_LIKE,
-        includedAccessoriesJson: ['Matching stole', 'Cream churidar', 'Garment cover'],
-        replacementValuePaise: 850000, // ₹8,500 (<= ₹15,000 limit)
-        dailyRatePaise: 65000, // ₹650/day
-        weekendRatePaise: 150000,
-        securityDepositPaise: 200000, // ₹2,000 mandatory non-zero refundable deposit
+        city: item.city,
+        localityArea: item.localityArea,
+        title: item.title,
+        slug: item.slug,
+        description: item.description,
+        condition: item.condition,
+        includedAccessoriesJson: item.accessories,
+        replacementValuePaise: item.replacementValuePaise,
+        dailyRatePaise: item.dailyRatePaise,
+        weekendRatePaise: item.weekendRatePaise,
+        securityDepositPaise: item.securityDepositPaise,
         status: ListingStatus.APPROVED,
         moderatedBy: admin.id,
         moderatedAt: now,
         images: {
           create: [
             {
-              storageKey: 'dev-seed/sherwani.svg',
-              url: '/images/sherwani.svg',
-              altText: 'Ivory and gold sherwani',
+              storageKey: item.storageKey,
+              url: item.imageUrl,
+              altText: item.title,
               sortOrder: 0,
               isPrimary: true,
             },

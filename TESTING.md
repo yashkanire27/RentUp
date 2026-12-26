@@ -157,3 +157,22 @@ Testing strategy and critical end-to-end scenario matrix for **RentUp / Borrowly
 - `npm run lint` (`next lint`): **PASSED** (`No ESLint warnings or errors`)
 - `npm run test:api` (`jest`): **PASSED** (14 suites, 65/65 tests)
 - `npm run build` (shared + `next build` 15 routes + `nest build`): **PASSED**
+
+### Live PostgreSQL 16.16 Verification (2026-12-26)
+- Installed real PostgreSQL `16.16` in user space (`%LOCALAPPDATA%\borrowly-pg16`, zero repo pollution) and configured gitignored `.env`.
+- Created UTF-8 `borrowly_dev` database (caught & fixed Windows `WIN1252` default encoding incompatibility with `₹` in `migration.sql`!).
+- `prisma migrate deploy` (`0001_initial_schema` — 40 tables, `CHECK` constraints, `btree_gist` exclusion, GIN FTS index): **PASSED**
+- `prisma db seed`: **PASSED**
+- `GET /api/v1/health`: **`status: "ok"`, `database.connected: true`, `livePaymentsEnabled: false`**
+- Live DB Constraint & E2E Suite (**22/22 assertions PASSED**):
+  - `GET /categories` (8 categories) & `GET /search/listings?city=Mumbai` (address stripped)
+  - Direct SQL `₹20,000` listing rejected by `chk_listings_replacement_value_cap` (`23514`)
+  - Direct SQL `₹0` deposit rejected by `chk_listings_security_deposit_valid` (`23514`)
+  - Direct SQL overlapping `BOOKING_CONFIRMED` rejected by `btree_gist` exclusion (`23P01`)
+  - Invalid phone rejected (`400`) → Mock dev OTP → Register (no mandatory ID) → JWT → `GET /users/me`
+  - `POST /bookings` (`₹0` renter fee, address hidden) → Sandbox UPI order → Tampered HMAC rejected (`401`) → Valid HMAC confirms → Duplicate webhook ignored → Exact 3 `financial_ledger` rows → Exact address unlocked → Live chat blocks phone/UPI bypass & logs audit record
+- **Live E2E Suite 2 (6 rich seeded listings + loginable dev phones `+919000000001..4`):**
+  - All 6 seeded approved listings across Mumbai, Pune & Bengaluru returned by `/search/listings`
+  - Renter blocked from `/admin/analytics/overview` (`403`); Admin KPIs live; Admin `policy.hard_limits` override blocked (`400 HARD_LIMIT_IMMUTABLE`)
+  - `POST /listings` `₹20,000` rejected (`400`); Boost rejected on `DRAFT` (`BOOST_REQUIRES_APPROVED_LISTING`); Sandbox boost activated on `APPROVED`
+  - Full live booking → accept → sandbox UPI order → HMAC confirm → dual handover (`ACTIVE`) → owner return confirm (`INSPECTION_PENDING` + UTC 12h timer) → simulated 12h+1m elapsed → auto-refund sweep → `COMPLETED` + `REFUND_INITIATED` (full deposit) + `owner_payouts.status = ELIGIBLE` + mutual 5★ review submitted!
